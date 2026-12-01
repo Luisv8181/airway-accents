@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Airway Accents · a voice made of air</title>
+<meta name="description" content="Hear and see how accents differ, using a physics simulation of the human airway. No recordings, no training data.">
+<meta name="theme-color" content="#06080b">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav class="tabs" id="tabs">
+  <button data-go="0" class="on">Voice</button>
+  <button data-go="1">Accents</button>
+  <button data-go="2">Vowels</button>
+  <button data-go="3">How</button>
+</nav>
+
+<main class="rail" id="rail">
+  <!-- 1 · hero -->
+  <section class="panel hero">
+    <div class="kicker">AIRWAY ACCENTS</div>
+    <h1>A voice made of air</h1>
+    <p class="lede">No recordings. No training data. Just a simulated throat, tongue and lips, pushing air through a tube.</p>
+    <div class="stage"><canvas id="heroCanvas"></canvas></div>
+    <div class="row">
+      <button class="btn big" id="heroEn"><span>▶</span> Speak English</button>
+      <button class="btn big ghost" id="heroEs"><span>▶</span> Habla español</button>
+    </div>
+    <p class="hint">Swipe sideways to compare accents <span class="arrow">→</span></p>
+    <p class="mute-tip">No sound on iPhone? Flip off silent mode.</p>
+  </section>
+
+  <!-- 2 · accent lab -->
+  <section class="panel lab">
+    <header class="ph">
+      <div><div class="kicker">ACCENT LAB</div><h2 id="phraseText">…</h2><div class="gloss" id="phraseGloss"></div></div>
+      <div class="seg" id="langSeg"><button data-lang="es" class="on">ES</button><button data-lang="en">EN</button></div>
+    </header>
+    <div class="chips" id="phraseChips"></div>
+    <div class="labgrid">
+      <div class="stage"><canvas id="labCanvas"></canvas>
+        <div class="formant" id="labFormant"></div>
+        <div class="nowplaying" id="nowPlaying"></div>
+      </div>
+      <div class="side">
+        <div class="pair">
+          <label class="acc a"><span>A</span><select id="accA"></select></label>
+          <label class="acc b"><span>B</span><select id="accB"></select></label>
+        </div>
+        <div class="ipa" id="ipaA"></div>
+        <div class="ipa b" id="ipaB"></div>
+        <p class="note" id="note"></p>
+        <div class="row">
+          <button class="btn a" id="playA">▶ A</button>
+          <button class="btn b" id="playB">▶ B</button>
+          <button class="btn ghost" id="playAB">A then B</button>
+          <button class="btn ghost slow" id="slow" aria-pressed="false">½×</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · vowel map -->
+  <section class="panel vowels">
+    <header class="ph">
+      <div><div class="kicker">VOWEL MAP</div><h2>Drag to shape the tongue</h2></div>
+      <div class="legend" id="legend">
+        <button data-set="es" class="on es">Spanish</button>
+        <button data-set="en" class="on en">American</button>
+        <button data-set="rp" class="rp">British</button>
+      </div>
+    </header>
+    <div class="mapwrap">
+      <canvas id="mapCanvas"></canvas>
+      <canvas id="miniCanvas" class="mini"></canvas>
+    </div>
+    <p class="hint small">Up–down = how open the mouth is (F1). Left–right = how far forward the tongue is (F2). Every dot was measured from the simulation itself.</p>
+  </section>
+
+  <!-- 4 · how -->
+  <section class="panel how">
+    <div class="kicker">HOW IT WORKS</div>
+    <h2>Physics, not prediction</h2>
+    <ol class="steps">
+      <li><b>Lungs → vocal folds.</b> Air pushes through the folds, which snap open and shut 100–250 times a second. That buzz is the raw voice.</li>
+      <li><b>A tube of 44 slices.</b> The airway from folds to lips is split into 44 rings. Sound waves travel through them, and part of each wave bounces back wherever the tube narrows or widens.</li>
+      <li><b>Tongue, lips, soft palate.</b> Moving them reshapes the tube. That shapes which frequencies ring (the formants), and those are what make an "a" an "a".</li>
+      <li><b>Accents are choreography.</b> Each accent is a different set of moves: where the tongue tip lands, whether it lands at all, how long a vowel lasts.</li>
+    </ol>
+    <p class="limits"><b>Honest limits.</b> One adult voice, simplified tongue, no real intonation model. It sounds like a mechanical person, not a recording. Transcriptions are typical pronunciations, and real speakers vary a lot.</p>
+    <p class="credits">Built by Luis Vasquez · Optimust Intelligence. Waveguide approach after Kelly & Lochbaum (1962). Glottal pulse after Liljencrants & Fant. Tract geometry adapted from Pink Trombone (Neil Thapen, MIT). Vowel targets: Bradlow 1995, Hillenbrand et al. 1995, Deterding 1997.</p>
+  </section>
+</main>
+<div class="dots" id="dots"><i class="on"></i><i></i><i></i><i></i></div>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>
