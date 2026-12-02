@@ -171,6 +171,14 @@ export function compile(ipa, opts = {}) {
     a.push(t, cur, t + tau, v);
   };
 
+  // small seeded timing variation so syllables aren't machine-even
+  let seed = [...ipa].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296) * 2 - 1;
+  for (const s of segs) if (s.kind !== 'pause' && !s.burst && !s.fast) s.dur *= 1 + 0.08 * rnd();
+  const vs = segs.filter((s) => s.kind === 'V');
+  const lastV = vs[vs.length - 1];
+  const nuclear = [...vs].reverse().find((s) => s.stress) || lastV;
+
   const lead = 0.12;
   let t = lead;
   const total = segs.reduce((s, x) => s + x.dur, 0) / 1000;
@@ -178,7 +186,7 @@ export function compile(ipa, opts = {}) {
   // initial state: tongue already near first vowel
   const firstV = segs.find((s) => s.tongue)?.tongue || VOWELS.es.a;
   tracks.tongueIdx = [0, firstV.tongueIdx]; tracks.tongueDiam = [0, firstV.tongueDiam];
-  tracks.pitch = [0, p0];
+  tracks.pitch = [0, p0]; tracks.tense = [0, 0.62];
 
   for (const s of segs) {
     s.start = t; s.end = t + s.dur / 1000;
@@ -191,21 +199,41 @@ export function compile(ipa, opts = {}) {
     if (s.back) { target('backIdx', t, s.back[0]); target('backDiam', t, s.back[1], TAU.backDiam); }
     else target('backDiam', t, OPEN, TAU.backDiam);
     target('velum', t, s.velum ?? 0.01, TAU.velum);
-    target('voice', t, s.voice, TAU.voice);
+    if (s.kind !== 'V') target('voice', t, s.voice, TAU.voice);
     target('fric', t, s.fric || 0, s.burst ? 0.003 : TAU.fric);
     if (s.fric) { target('fricIdx', t, s.fricIdx); target('fricHz', t, s.fricHz); }
     target('asp', t, s.asp || 0, TAU.asp);
     if (s.kind === 'V') {
-      const prog = (t - lead) / total;
-      let p = p0 + (p1 - p0) * prog;
-      if (s.stress) p *= 1.14;
-      target('pitch', t, p, TAU.pitch);
+      // intonation: declining baseline, a pitch accent on each stressed vowel,
+      // a final fall on the last one, and a small rise before a comma
+      const prog = (t - lead) / total, base = p0 + (p1 - p0) * prog;
+      const d = s.dur / 1000;
+      const isNuc = s === nuclear, beforePause = segs[segs.indexOf(s) + 1]?.kind === 'pause';
+      if (isNuc) {
+        target('pitch', t, base * 1.03, 0.05);
+        target('pitch', t + d * 0.3, base * 1.13, d * 0.25);
+        target('pitch', t + d * 0.6, p1 * 0.84, d * 0.45);
+      } else if (s.stress) {
+        target('pitch', t, base * 0.99, 0.05);
+        target('pitch', t + d * (lang === 'es' ? 0.75 : 0.45), base * 1.17, d * 0.4); // Spanish peaks late
+      } else {
+        target('pitch', t, base * (beforePause ? 1.0 : 0.96), 0.07);
+        if (beforePause) target('pitch', t + d * 0.4, base * 1.12, d * 0.5);
+      }
+      // loudness and voice quality follow stress; the phrase ends breathier
+      const last = s === lastV;
+      const amp = s.stress ? 1 : s.label === 'ə' ? 0.7 : 0.8;
+      target('voice', t, amp, 0.03);
+      target('tense', t, s.stress ? 0.72 : 0.6, 0.05);
+      if (last) { target('voice', t + d * 0.45, amp * 0.55, d * 0.5); target('tense', t + d * 0.4, 0.4, d * 0.5); }
+    } else if (s.voice > 0 && (s.tip || s.back || s.lip === 0)) {
+      target('pitch', t, valueAt(tracks.pitch, t) * 0.96, 0.03); // pitch dips during voiced consonants
     }
     t = s.end;
   }
   // fade out
   target('voice', t, 0, 0.05); target('fric', t, 0, 0.02); target('asp', t, 0, 0.02);
-  target('pitch', t - 0.05, p1 * 0.88, 0.15);
+  target('tense', t, 0.5, 0.05);
   target('lip', t + 0.05, 1.2, 0.2);
   tracks.dur = t + 0.1;
   for (const p of PARAMS) tracks[p] = Float32Array.from(tracks[p]);

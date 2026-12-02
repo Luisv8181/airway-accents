@@ -165,10 +165,14 @@ export class Glottis {
     if (x > this.te) return (-Math.exp(-this.eps * (x - this.te)) + this.shift) / this.delta;
     return this.E0 * Math.exp(this.alpha * x) * Math.sin(this.omega * x);
   }
-  step(freq) {
+  step(freq, r = 0) {
     this.t += 1 / this.sr;
-    if (this.t > this.period) { this.t -= this.period; this.freq = freq; this.period = 1 / freq; }
-    return this.wave(this.t / this.period);
+    if (this.t > this.period) {
+      // each cycle slightly different in length (jitter) and strength (shimmer), like real folds
+      this.t -= this.period; this.freq = freq * (1 + 0.007 * r); this.period = 1 / this.freq;
+      this.amp = 1 + 0.06 * Math.sin(r * 12.9898);
+    }
+    return this.wave(this.t / this.period) * (this.amp || 1);
   }
   get phase() { return this.t / this.period; }
 }
@@ -189,9 +193,9 @@ class Biquad {
 
 // ---------- parameter timelines ----------
 export const PARAMS = ['tongueIdx', 'tongueDiam', 'tipIdx', 'tipDiam', 'backIdx', 'backDiam', 'lip',
-  'velum', 'voice', 'fric', 'fricIdx', 'fricHz', 'asp', 'pitch'];
+  'velum', 'voice', 'fric', 'fricIdx', 'fricHz', 'asp', 'pitch', 'tense'];
 export const DEFAULTS = { tongueIdx: 12.9, tongueDiam: 2.43, tipIdx: 36, tipDiam: 5, backIdx: 22, backDiam: 5,
-  lip: 1.5, velum: 0.01, voice: 0, fric: 0, fricIdx: 36, fricHz: 5000, asp: 0, pitch: 120 };
+  lip: 1.5, velum: 0.01, voice: 0, fric: 0, fricIdx: 36, fricHz: 5000, asp: 0, pitch: 120, tense: 0.62 };
 
 // tracks: { name: [t0,v0,t1,v1,...] } sorted by time; linear interpolation
 export function sampleTracks(tracks, t, out = {}) {
@@ -246,7 +250,7 @@ export class Voice {
     this.tract.update(clamp(p.velum, 0.01, 0.6));
     const q = p.fricHz > 4000 ? 1.4 : 1.8;
     this.fricF.set(p.fricHz, q, sr); this.fricF2.set(p.fricHz * 1.1, q, sr);
-    this.glottis.setTenseness(0.62);
+    this.glottis.setTenseness(clamp(p.tense, 0.3, 0.85));
 
     let energy = 0;
     for (let s = 0; s < n; s++) {
@@ -262,10 +266,10 @@ export class Voice {
       this.wob += ((this.wobTarget || 0) - this.wob) * 0.0008;
       pitch *= 1 + this.wob + 0.004 * Math.sin(2 * Math.PI * 5.5 * this.t);
 
-      const g = this.glottis.step(pitch);
+      const g = this.glottis.step(pitch, this.rand());
       const ph = this.glottis.phase;
       const white = this.rand(), white2 = this.rand();
-      const breath = this.aspF.run(white) * (0.035 * voice * (ph < 0.5 ? 1 : 0.4) + 0.5 * asp);
+      const breath = this.aspF.run(white) * ((0.03 + 0.25 * Math.max(0, 0.62 - p.tense)) * voice * (ph < 0.5 ? 1 : 0.4) + 0.5 * asp);
       this.lp += (g - this.lp) * this.lpA; // soften the buzz
       const glottal = this.lp * voice * 1.1 + breath;
       const turb = this.fricF2.run(this.fricF.run(white2)) * 2.2 * fric * (voice > 0.2 ? 0.55 + 0.45 * (ph < 0.6 ? 1 : 0.3) : 1);

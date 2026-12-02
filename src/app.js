@@ -21,6 +21,17 @@ async function audio() {
   const gain = ctx.createGain(); gain.gain.value = 3.2;
   const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 6;
   gain.connect(comp).connect(ctx.destination);
+  // a small, soft room: dry synthesis in empty space is part of what sounds robotic
+  const rev = ctx.createConvolver(), wet = ctx.createGain(); wet.gain.value = 0.22;
+  const len = Math.round(ctx.sampleRate * 0.55), ir = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) {
+    const d = ir.getChannelData(c); let lp = 0;
+    for (let i = 0; i < len; i++) {
+      lp += ((Math.random() * 2 - 1) - lp) * 0.35; // darker tail
+      d[i] = lp * Math.exp(-i / (ctx.sampleRate * 0.12)) * (i < ctx.sampleRate * 0.008 ? i / (ctx.sampleRate * 0.008) : 1);
+    }
+  }
+  rev.buffer = ir; gain.connect(rev).connect(wet).connect(comp);
   let node;
   try {
     await ctx.audioWorklet.addModule(new URL('./engine.js', import.meta.url));
