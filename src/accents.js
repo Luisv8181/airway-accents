@@ -2,13 +2,13 @@
 // Transcriptions are simplified, typical pronunciations — real speakers vary a lot.
 
 export const ACCENTS = {
-  mx: { name: 'Mexico City', lang: 'es', flag: 'MX', pitch: [130, 100] },
-  md: { name: 'Madrid', lang: 'es', flag: 'ES', pitch: [128, 96] },
-  sd: { name: 'Santo Domingo', lang: 'es', flag: 'DO', pitch: [134, 100] },
-  cb: { name: 'Cibao (Santiago)', lang: 'es', flag: 'DO', pitch: [134, 100] },
-  ga: { name: 'General American', lang: 'en', flag: 'US', pitch: [125, 95] },
-  so: { name: 'US South', lang: 'en', flag: 'US', pitch: [125, 95] },
-  rp: { name: 'Southern British', lang: 'rp', flag: 'GB', pitch: [125, 92] },
+  mx: { name: 'Mexico City', lang: 'es', flag: 'MX', pitch: [130, 100], tune: { pre: 'L+<H*', nuc: 'circ' }, finalLen: 1.7 },
+  md: { name: 'Madrid', lang: 'es', flag: 'ES', pitch: [128, 96], tune: { pre: 'L+<H*', nuc: 'L*' } },
+  sd: { name: 'Santo Domingo', lang: 'es', flag: 'DO', pitch: [134, 98], tune: { pre: 'L*+H', nuc: 'H+L*' } },
+  cb: { name: 'Cibao (Santiago)', lang: 'es', flag: 'DO', pitch: [134, 98], tune: { pre: 'L*+H', nuc: 'H+L*' } },
+  ga: { name: 'General American', lang: 'en', flag: 'US', pitch: [125, 95], tune: { pre: 'H*', nuc: 'H*L' } },
+  so: { name: 'US South', lang: 'en', flag: 'US', pitch: [125, 95], tune: { pre: 'H*', nuc: 'H*L' }, finalLen: 1.6 },
+  rp: { name: 'Southern British', lang: 'rp', flag: 'GB', pitch: [125, 92], tune: { pre: 'H*', nuc: 'H*L' } },
 };
 
 export const PHRASES = [
@@ -112,5 +112,16 @@ export const PHRASES = [
     },
   },
 ];
+
+// how each accent's sentence melody is described (shown in the app)
+export const TUNE_NOTES = {
+  sd: 'Melody: the pitch stays low through each stressed syllable and rises just after it, then falls sharply through the last stressed syllable (Willis 2003, 2010).',
+  cb: 'Melody: modeled with the same Dominican pattern as Santo Domingo. Studies of Cibao melody specifically are scarce.',
+  md: 'Melody: rises peak just after each stressed syllable, and the sentence ends on a low, flat tone (Estebas-Vilaplana & Prieto 2010).',
+  mx: 'Melody: the last stressed syllable rises and then falls (the circumflex), and the final syllable is drawn out (de-la-Mota, Martín Butragueño & Prieto 2010).',
+  ga: 'Melody: peaks land inside stressed syllables, and the sentence falls to the bottom of the range.',
+  so: 'Melody: same basic tune as General American here, with a longer final vowel.',
+  rp: 'Melody: same basic falling tune as General American.',
+};
 
 export const LANG_ACCENTS = { es: ['mx', 'md', 'sd', 'cb'], en: ['ga', 'so', 'rp'] };

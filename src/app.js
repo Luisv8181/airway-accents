@@ -1,7 +1,7 @@
 // app.js — page wiring: audio, sideways panels, accent lab, vowel map.
 import { Voice, DEFAULTS, N, shapeFromParams, measureFormants } from './engine.js';
 import { compile } from './speech.js';
-import { ACCENTS, PHRASES, LANG_ACCENTS } from './accents.js';
+import { ACCENTS, PHRASES, LANG_ACCENTS, TUNE_NOTES } from './accents.js';
 import { VOWELS, VOWEL_GRID } from './vowels.js';
 import { drawTract, hexA } from './draw.js';
 
@@ -138,7 +138,7 @@ function rebuild() {
   const ph = lab.phrase;
   for (const k of ['A', 'B']) {
     const a = ACCENTS[lab[k]];
-    lab.comp[k] = compile(ph.say[lab[k]], { lang: a.lang, pitch0: a.pitch[0], pitch1: a.pitch[1], rate: lab.slow ? 2 : 1 });
+    lab.comp[k] = compile(ph.say[lab[k]], { lang: a.lang, pitch0: a.pitch[0], pitch1: a.pitch[1], tune: a.tune, finalLen: a.finalLen, rate: lab.slow ? 2 : 1 });
   }
   const words = (k) => ph.say[lab[k]].split('|').map((w) => w.trim());
   const wa = words('A'), wb = words('B');
@@ -159,7 +159,7 @@ function renderIPA(el, mine, other, k) {
 }
 function showNote(acc) {
   const n = lab.phrase.notes[acc];
-  $('#note').innerHTML = n ? `<b>${ACCENTS[acc].name}.</b> ${n}` : '';
+  $('#note').innerHTML = (n ? `<b>${ACCENTS[acc].name}.</b> ${n}` : '') + (TUNE_NOTES[acc] ? ` <span class="tune">${TUNE_NOTES[acc]}</span>` : '');
 }
 $('#langSeg').addEventListener('click', (e) => e.target.dataset.lang && setLang(e.target.dataset.lang));
 $('#accA').addEventListener('change', (e) => { lab.A = e.target.value; rebuild(); });

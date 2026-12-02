@@ -88,6 +88,7 @@ h2 { font-size: clamp(19px, 5vw, 28px); font-weight: 600; letter-spacing: -0.01e
 .ipa.b .s.now { background: var(--b); }
 .note { font-size: 13px; line-height: 1.45; color: #b8c4cd; min-height: 3.9em; }
 .note b { color: var(--ink); }
+.note .tune { color: var(--mute); }
 .formant { position: absolute; left: 12px; top: 10px; font: 11px var(--mono); color: var(--mute); letter-spacing: .06em; }
 .nowplaying { position: absolute; right: 12px; top: 10px; font: 600 11px var(--mono); letter-spacing: .12em; }
 

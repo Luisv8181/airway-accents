@@ -69,6 +69,59 @@ function vowelFor(sym, table) {
 }
 const isVowel = (sym, table) => sym === 'ɚ' || !!vowelFor(sym, table);
 
+// ---------- intonation ----------
+// Tunes follow autosegmental-metrical (Sp_ToBI / ToBI) descriptions:
+//   pre: prenuclear accents.  'L*+H' = low through the stressed syllable, peak after it (Dominican, Willis 2003/2010)
+//                             'L+<H*' = rise with the peak slipping just past the syllable (Madrid, Estebas-Vilaplana & Prieto 2010)
+//                             'H*'    = peak inside the stressed syllable (English)
+//   nuc: last accent + end.   'H+L*'  = high just before the last stress, falling through it (Dominican)
+//                             'L*'    = low, flat ending (Madrid broad-focus statements)
+//                             'circ'  = rise then fall on the last stress, the circumflex (Mexico City)
+//                             'H*L'   = peak then fall to the bottom (English H* L-L%)
+export const SPANISH_DEFAULT = { pre: 'L+<H*', nuc: 'L*' };
+export const ENGLISH_DEFAULT = { pre: 'H*', nuc: 'H*L' };
+
+function intonation(segs, vs, nuclear, lead, end, p0, p1, tune) {
+  const pts = [[0, p0], [lead, p0]];
+  const span = Math.max(0.01, end - lead);
+  const base = (t) => p0 + (p1 - p0) * Math.min(1, Math.max(0, (t - lead) / span));
+  const nextV = (s) => vs[vs.indexOf(s) + 1];
+  for (const s of vs) {
+    const d = s.end - s.start, i = segs.indexOf(s);
+    const beforePause = segs[i + 1]?.kind === 'pause';
+    if (s === nuclear) {
+      const b = base(s.start);
+      if (tune.nuc === 'H+L*') {
+        pts.push([s.start - 0.02, b * 1.2], [s.start + d * 0.75, p1 * 0.84]);
+      } else if (tune.nuc === 'L*') {
+        pts.push([s.start, b * 0.95], [s.start + d * 0.6, p1 * 0.86]);
+      } else if (tune.nuc === 'circ') {
+        pts.push([s.start, b * 0.98], [s.start + d * 0.5, b * 1.24], [s.end - d * 0.05, p1 * 0.86]);
+      } else { // H*L
+        pts.push([s.start, b * 1.02], [s.start + d * 0.3, b * 1.16], [s.start + d * 0.8, p1 * 0.84]);
+      }
+      continue;
+    }
+    if (beforePause) { pts.push([s.start, base(s.start) * 0.98], [s.end, base(s.start) * 1.13]); continue; }
+    if (!s.stress) continue;
+    const b = base(s.start), nv = nextV(s), nd = nv ? nv.end - nv.start : 0.08;
+    if (tune.pre === 'L*+H') {
+      pts.push([s.start, b * 0.94], [s.end - d * 0.1, b * 0.95]);
+      pts.push([nv && nv !== nuclear ? nv.start + nd * 0.6 : s.end + 0.06, b * 1.2]);
+    } else if (tune.pre === 'L+<H*') {
+      pts.push([s.start, b * 0.96]);
+      pts.push([nv && nv !== nuclear ? nv.start + nd * 0.25 : s.end + 0.03, b * 1.18]);
+    } else {
+      pts.push([s.start - 0.03, b * 0.97], [s.start + d * 0.45, b * 1.17]);
+    }
+  }
+  pts.push([end, p1 * 0.82], [end + 0.2, p1 * 0.8]);
+  pts.sort((x, y) => x[0] - y[0]);
+  const out = [];
+  for (const [t, v] of pts) { if (out.length && t <= out[out.length - 2]) continue; out.push(t, v); }
+  return out;
+}
+
 export function compile(ipa, opts = {}) {
   const lang = opts.lang || 'es';
   const table = lang === 'es' ? ['es'] : lang === 'rp' ? ['rp', 'en'] : ['en'];
@@ -147,7 +200,7 @@ export function compile(ipa, opts = {}) {
   });
 
   // final lengthening
-  for (let k = segs.length - 1; k >= 0; k--) if (segs[k].kind === 'V') { segs[k].dur *= 1.45; break; }
+  for (let k = segs.length - 1; k >= 0; k--) if (segs[k].kind === 'V') { segs[k].dur *= opts.finalLen || 1.45; break; }
 
   const rate = opts.rate || 1;
   if (rate !== 1) for (const s of segs) s.dur *= rate;
@@ -204,33 +257,18 @@ export function compile(ipa, opts = {}) {
     if (s.fric) { target('fricIdx', t, s.fricIdx); target('fricHz', t, s.fricHz); }
     target('asp', t, s.asp || 0, TAU.asp);
     if (s.kind === 'V') {
-      // intonation: declining baseline, a pitch accent on each stressed vowel,
-      // a final fall on the last one, and a small rise before a comma
-      const prog = (t - lead) / total, base = p0 + (p1 - p0) * prog;
       const d = s.dur / 1000;
-      const isNuc = s === nuclear, beforePause = segs[segs.indexOf(s) + 1]?.kind === 'pause';
-      if (isNuc) {
-        target('pitch', t, base * 1.03, 0.05);
-        target('pitch', t + d * 0.3, base * 1.13, d * 0.25);
-        target('pitch', t + d * 0.6, p1 * 0.84, d * 0.45);
-      } else if (s.stress) {
-        target('pitch', t, base * 0.99, 0.05);
-        target('pitch', t + d * (lang === 'es' ? 0.75 : 0.45), base * 1.17, d * 0.4); // Spanish peaks late
-      } else {
-        target('pitch', t, base * (beforePause ? 1.0 : 0.96), 0.07);
-        if (beforePause) target('pitch', t + d * 0.4, base * 1.12, d * 0.5);
-      }
       // loudness and voice quality follow stress; the phrase ends breathier
       const last = s === lastV;
       const amp = s.stress ? 1 : s.label === 'ə' ? 0.7 : 0.8;
       target('voice', t, amp, 0.03);
       target('tense', t, s.stress ? 0.72 : 0.6, 0.05);
       if (last) { target('voice', t + d * 0.45, amp * 0.55, d * 0.5); target('tense', t + d * 0.4, 0.4, d * 0.5); }
-    } else if (s.voice > 0 && (s.tip || s.back || s.lip === 0)) {
-      target('pitch', t, valueAt(tracks.pitch, t) * 0.96, 0.03); // pitch dips during voiced consonants
     }
     t = s.end;
   }
+  tracks.pitch = intonation(segs, vs, nuclear, lead, t, p0, p1, opts.tune || (lang === 'es' ? SPANISH_DEFAULT : ENGLISH_DEFAULT));
+
   // fade out
   target('voice', t, 0, 0.05); target('fric', t, 0, 0.02); target('asp', t, 0, 0.02);
   target('tense', t, 0.5, 0.05);

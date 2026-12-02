@@ -6,7 +6,7 @@ import { writeFileSync, mkdirSync } from 'fs';
 const sr = 48000;
 export function renderPhrase(ipa, acc) {
   const a = ACCENTS[acc];
-  const { tracks, segs, dur } = compile(ipa, { lang: a.lang, pitch0: a.pitch[0], pitch1: a.pitch[1] });
+  const { tracks, segs, dur } = compile(ipa, { lang: a.lang, pitch0: a.pitch[0], pitch1: a.pitch[1], tune: a.tune, finalLen: a.finalLen });
   const v = new Voice(sr); v.play(tracks);
   const n = Math.ceil((dur + 0.2) * sr / 128) * 128, out = new Float32Array(n), blk = new Float32Array(128);
   for (let i = 0; i < n; i += 128) { v.render(blk); out.set(blk, i); }
